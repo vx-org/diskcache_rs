@@ -7,8 +7,13 @@ on:
     tags:
       - '*'
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
   workflow_call:
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}${{ (github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'ci:macos') && format('-noop-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -17,6 +22,7 @@ permissions:
 jobs:
   # Linux builds
   linux:
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -47,6 +53,7 @@ jobs:
 
   # Linux cross-compilation
   linux-cross:
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -93,6 +100,7 @@ jobs:
 
   # musllinux builds
   musllinux:
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -138,6 +146,7 @@ jobs:
 
   # musllinux cross-compilation
   musllinux-cross:
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -193,6 +202,7 @@ jobs:
 
   # Windows builds
   windows:
+    if: ${{ github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos' }}
     runs-on: windows-latest
     strategy:
       matrix:
@@ -222,6 +232,8 @@ jobs:
 
   # macOS builds
   macos:
+    # Gate macOS wheel builds on PRs behind the ci:macos label; push/tag/manual runs keep macOS.
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos') && (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:macos')) }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
