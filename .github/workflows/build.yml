@@ -7,6 +7,7 @@ on:
     tags:
       - '*'
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
   workflow_call:
 
@@ -222,6 +223,8 @@ jobs:
 
   # macOS builds
   macos:
+    # Gate macOS wheel builds on PRs behind the ci:macos label; push/tag/manual runs keep macOS.
+    if: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:macos') }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
